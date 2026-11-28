@@ -1,4 +1,4 @@
-# databricks-retail-data
+# retail-gen
 
 Tutorial datasets are usually too clean. Real first-party data comes from several systems that
 disagree with each other, arrives late or twice, changes shape without warning, and is
@@ -27,9 +27,8 @@ seed ─▶ clean "truth" world ─▶ check_truth() ─▶ 11 source emulators 
   then hands it to emulators of each source system. Each one writes files in its own system's
   format, time zone and conventions, with its own bugs. So every inconsistency in the output
   was put there on purpose.
-- **A sealed answer key.** About 100 kinds of defect, each counted, with example keys:
-  duplicate customers under different IDs, CDC deletes of keys that never existed, a column
-  renamed mid-month, refunds larger than the charge, files in the wrong encoding, bot traffic.
+- **A sealed answer key.** About 100 kinds of defect, grouped by the kind of problem (identity,
+  change feeds, schema drift, money, encoding, traffic quality), each counted, with example keys.
   The clean truth tables are included too, so you can score both your cleansing and your
   gold numbers.
 - **Checked independently.** `validate.py` re-reads the written files and re-counts defects
@@ -41,8 +40,9 @@ seed ─▶ clean "truth" world ─▶ check_truth() ─▶ 11 source emulators 
 > **Spoilers:** `answer_key/` and `retailgen/defects.py` list every defect. Work from the files
 > and `docs/source_system_docs.md` first, and open those only to check yourself.
 
-The output is plain CSV, JSON and Parquet files, so only the loading steps below are specific
-to Databricks. The data works for any platform's tutorial.
+The output files are CSV, JSON (some of it JSON Lines), Parquet and, for the Braze files, Avro,
+so only the loading steps below are specific to Databricks. The data works for any platform's
+tutorial.
 
 | | full scale (default) |
 |---|---|
@@ -90,6 +90,7 @@ out/
     defects.md                     every defect that was injected, with counts
     defects_manifest.json          same, with example keys per defect
     truth/*.parquet                the clean world the dirty files were made from
+    run.json                       written last; marks a finished run (validate.py refuses output without it)
 ```
 
 ## Load into Databricks Free Edition
@@ -127,13 +128,16 @@ data is kept. The dataset is sized so a full rerun is cheap.
 
 ## Feeding a Databricks volume from a server
 
-`pusher/` uploads `landing_staging/` to a Databricks volume, one delivery at a time (`history`, or `day YYYY-MM-DD`). It
-runs in Docker, uses only the standard library and depends only on the landing layout. See `pusher/README.md` for the
-run interface (command, environment, exit codes, log).
+`pusher/` uploads `landing_staging/` to a Databricks volume, one delivery at a time (`history`, or `day YYYY-MM-DD`).
+`next` and `unmark` run the daily feed from a state file of pushed days, so a daily timer can push each new increment day
+and take the newest one back out. It runs in Docker, uses only the standard library and depends only on the landing
+layout. See `pusher/README.md` for the run interface (command, environment, exit codes, log).
 
 ## Code
 
-See `docs/walkthrough.md`.
+- `docs/walkthrough.md`: how the generator works, in two stages.
+- `docs/testing.md`: how to run the tests.
+- `docs/edge_cases.md`: the scenarios the generator handles on purpose, and why.
 
 ## Licence
 
