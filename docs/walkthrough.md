@@ -1,7 +1,7 @@
 # How the generator works
 
 The generator works in two stages. First it builds a **clean truth** world: what really
-happened at Larchwood. Then it runs nine **source emulators**. Each one makes its system's
+happened at Larchwood. Then it runs eleven **source emulators**. Each one makes its system's
 files from that truth, in that system's conventions, adding that system's defects.
 Every defect is written to the answer-key manifest. Keeping the two stages apart is what
 makes the answer key reliable: the truth stage ends with `check_truth()`, which proves the
