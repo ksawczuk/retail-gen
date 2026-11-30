@@ -27,7 +27,7 @@ generate.py
     check_truth referential + arithmetic assertions
   EMITTERS                                retailgen/sources/__init__.py
     crm, pim, storeops, finance, promo, oms, pos, web, inventory, ads, braze
-      -> Output (retailgen/writers.py): CSV / JSONL / JSON / Parquet, LF endings
+      -> Output (retailgen/writers.py): CSV / JSONL / JSON / Parquet / Avro, LF endings
       -> Manifest (retailgen/manifest.py): defect id, count, example keys
            metadata looked up in the catalogue (retailgen/defects.py)
   write answer_key/; fail if a catalogued defect was never recorded

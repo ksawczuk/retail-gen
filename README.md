@@ -8,12 +8,11 @@ bronze → cleansing → silver → gold.
 
 The company is *Larchwood Supply Co.*, a fictional Canadian retailer with eleven source systems:
 CRM, PIM, store ops, e-commerce OMS, POS, promotions, web analytics, inventory, FX, the Braze
-email platform and the ad agencies' spend reports. There
-are ~21 months of history (2025-01-01 → 2026-09-30), then 92 daily increments
+email platform and the ad agencies' spend reports. There are ~21 months of history (2025-01-01 → 2026-09-30), then 92 daily increments
 (2026-10-01 → 2026-12-31) that you release one day at a time, so your ingestion sees files
 arrive the way it would in production.
 
-### How it is built
+## How it is built
 
 ```
 seed ─▶ clean "truth" world ─▶ check_truth() ─▶ 11 source emulators ─▶ landing files
@@ -73,7 +72,7 @@ python validate.py out
 `--scale 0.1` gives a ~10% copy for quick experiments. `--seed` changes the random world
 (the same seed always gives the same files). `--no-truth` skips writing the truth tables.
 
-A run can stop with a message naming the scale and seed when the output would not match the catalogue, which can
+A run can stop with a message naming the scale and seed when the output would not match the catalog, which can
 happen at small scales for some seeds. That output is incomplete (it has no `answer_key/run.json`, and `validate.py`
 refuses it): regenerate it with a larger scale or another seed. The ids that were missed are listed in
 `answer_key/unrecorded_defects.txt`, which belongs to the sealed answer key.
@@ -139,6 +138,6 @@ layout. See `pusher/README.md` for the run interface (command, environment, exit
 - `docs/testing.md`: how to run the tests.
 - `docs/edge_cases.md`: the scenarios the generator handles on purpose, and why.
 
-## Licence
+## License
 
 MIT. See `LICENSE`.
