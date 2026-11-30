@@ -1,7 +1,7 @@
 # How the generator works
 
 The generator works in two stages. First it builds a **clean truth** world: what really
-happened at Larchwood. Then it runs nine **source emulators**. Each one makes its system's
+happened at Larchwood. Then it runs eleven **source emulators**. Each one makes its system's
 files from that truth, in that system's conventions, adding that system's defects.
 Every defect is written to the answer-key manifest. Keeping the two stages apart is what
 makes the answer key reliable: the truth stage ends with `check_truth()`, which proves the
@@ -27,7 +27,7 @@ generate.py
     check_truth referential + arithmetic assertions
   EMITTERS                                retailgen/sources/__init__.py
     crm, pim, storeops, finance, promo, oms, pos, web, inventory, ads, braze
-      -> Output (retailgen/writers.py): CSV / JSONL / JSON / Parquet, LF endings
+      -> Output (retailgen/writers.py): CSV / JSONL / JSON / Parquet / Avro, LF endings
       -> Manifest (retailgen/manifest.py): defect id, count, example keys
            metadata looked up in the catalogue (retailgen/defects.py)
   write answer_key/; fail if a catalogued defect was never recorded

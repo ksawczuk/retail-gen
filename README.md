@@ -1,4 +1,4 @@
-# databricks-retail-data
+# retail-gen
 
 Tutorial datasets are usually too clean. Real first-party data comes from several systems that
 disagree with each other, arrives late or twice, changes shape without warning, and is
@@ -8,12 +8,12 @@ bronze → cleansing → silver → gold.
 
 The company is *Larchwood Supply Co.*, a fictional Canadian retailer with eleven source systems:
 CRM, PIM, store ops, e-commerce OMS, POS, promotions, web analytics, inventory, FX, the Braze
-email platform and the ad agencies' spend reports. There
-are ~21 months of history (2025-01-01 → 2026-09-30), then 92 daily increments
+email platform and the ad agencies' spend reports.
+There are ~21 months of history (2025-01-01 → 2026-09-30), then 92 daily increments
 (2026-10-01 → 2026-12-31) that you release one day at a time, so your ingestion sees files
 arrive the way it would in production.
 
-### How it is built
+## How it is built
 
 ```
 seed ─▶ clean "truth" world ─▶ check_truth() ─▶ 11 source emulators ─▶ landing files
@@ -27,9 +27,8 @@ seed ─▶ clean "truth" world ─▶ check_truth() ─▶ 11 source emulators 
   then hands it to emulators of each source system. Each one writes files in its own system's
   format, time zone and conventions, with its own bugs. So every inconsistency in the output
   was put there on purpose.
-- **A sealed answer key.** About 100 kinds of defect, each counted, with example keys:
-  duplicate customers under different IDs, CDC deletes of keys that never existed, a column
-  renamed mid-month, refunds larger than the charge, files in the wrong encoding, bot traffic.
+- **A sealed answer key.** About 100 kinds of defect, grouped by the kind of problem (identity,
+  change feeds, schema drift, money, encoding, traffic quality), each counted, with example keys.
   The clean truth tables are included too, so you can score both your cleansing and your
   gold numbers.
 - **Checked independently.** `validate.py` re-reads the written files and re-counts defects
@@ -41,23 +40,18 @@ seed ─▶ clean "truth" world ─▶ check_truth() ─▶ 11 source emulators 
 > **Spoilers:** `answer_key/` and `retailgen/defects.py` list every defect. Work from the files
 > and `docs/source_system_docs.md` first, and open those only to check yourself.
 
-The output is plain CSV, JSON and Parquet files, so only the loading steps below are specific
-to Databricks. The data works for any platform's tutorial.
+The output files are CSV, JSON (some of it JSON Lines), Parquet and, for the Braze files, Avro,
+so only the loading steps below are specific to Databricks. The data works for any platform's
+tutorial.
 
 | | full scale (default) |
 |---|---|
-| online orders | ~400k (≈900k lines) |
-| POS basket lines | ~650k |
-| customers | 60k |
-| products | 5k SKUs |
-| clickstream events | ~1.3M (from 2026-01-01) |
-| inventory snapshot rows | ~1.5M |
-| raw size | ~300 MB |
-| run time | ~10–15 min |
+| files | 5845 |
+| raw size | 624.3 MB |
+| run time | ~6 min (362.5 s on datapig) |
 
-The counts, size and run time above were measured on the 30-day window. The window now runs to 2026-12-31
-(92 increment days); the full-scale figures for it are not measured yet. At `--scale 0.1` the 92-day run
-takes about 3.5 minutes and writes about 42 MB.
+The full-scale run on datapig, with the history, the 92 increment days (to 2026-12-31) and the Braze and ads
+sources, wrote 5845 files and 624.3 MB in about 6 minutes (362.5 s), and all 25 validator checks passed.
 
 ## Generate
 
@@ -73,7 +67,7 @@ python validate.py out
 `--scale 0.1` gives a ~10% copy for quick experiments. `--seed` changes the random world
 (the same seed always gives the same files). `--no-truth` skips writing the truth tables.
 
-A run can stop with a message naming the scale and seed when the output would not match the catalogue, which can
+A run can stop with a message naming the scale and seed when the output would not match the catalog, which can
 happen at small scales for some seeds. That output is incomplete (it has no `answer_key/run.json`, and `validate.py`
 refuses it): regenerate it with a larger scale or another seed. The ids that were missed are listed in
 `answer_key/unrecorded_defects.txt`, which belongs to the sealed answer key.
@@ -90,6 +84,7 @@ out/
     defects.md                     every defect that was injected, with counts
     defects_manifest.json          same, with example keys per defect
     truth/*.parquet                the clean world the dirty files were made from
+    run.json                       written last; marks a finished run (validate.py refuses output without it)
 ```
 
 ## Load into Databricks Free Edition
@@ -127,14 +122,17 @@ data is kept. The dataset is sized so a full rerun is cheap.
 
 ## Feeding a Databricks volume from a server
 
-`pusher/` uploads `landing_staging/` to a Databricks volume, one delivery at a time (`history`, or `day YYYY-MM-DD`). It
-runs in Docker, uses only the standard library and depends only on the landing layout. See `pusher/README.md` for the
-run interface (command, environment, exit codes, log).
+`pusher/` uploads `landing_staging/` to a Databricks volume, one delivery at a time (`history`, or `day YYYY-MM-DD`).
+`next` and `unmark` run the daily feed from a state file of pushed days, so a daily timer can push each new increment day
+and take the newest one back out. It runs in Docker, uses only the standard library and depends only on the landing
+layout. See `pusher/README.md` for the run interface (command, environment, exit codes, log).
 
 ## Code
 
-See `docs/walkthrough.md`.
+- `docs/walkthrough.md`: how the generator works, in two stages.
+- `docs/testing.md`: how to run the tests.
+- `docs/edge_cases.md`: the scenarios the generator handles on purpose, and why.
 
-## Licence
+## License
 
 MIT. See `LICENSE`.
