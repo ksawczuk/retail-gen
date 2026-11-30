@@ -46,14 +46,9 @@ tutorial.
 
 | | full scale (default) |
 |---|---|
-| online orders | ~400k (≈900k lines) |
-| POS basket lines | ~650k |
-| customers | 60k |
-| products | 5k SKUs |
-| clickstream events | ~1.3M (from 2026-01-01) |
-| inventory snapshot rows | ~1.5M |
-| raw size | ~300 MB |
-| run time | ~10–15 min |
+| files | 5845 |
+| raw size | 624.3 MB |
+| run time | ~6 min (362.5 s on datapig) |
 
 The full-scale run on datapig, with the history, the 92 increment days (to 2026-12-31) and the Braze and ads
 sources, wrote 5845 files and 624.3 MB in about 6 minutes (362.5 s), and all 25 validator checks passed.
