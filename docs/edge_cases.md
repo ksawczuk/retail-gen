@@ -118,6 +118,13 @@ Scenarios the generator handles on purpose, and why. One entry per case; code co
   added before the @ until it is free. The tests are `tests/test_add_customers_unique_logins.py` (3 cases). At scale 0.1
   with `--skip-source braze`, the output is byte-identical to the previous commit (1793 files, SHA-256 of every file
   compared); the full-scale check is Learning 787 after this merge.
+- **GEN-25 Braze counts only what arrives (Bug 822).** `route()` drops rows delivered after the increment window, but
+  the Braze answer-key counts for duplicate events, late events, sends with no consent and sends flagged as
+  unsubscribed were taken before that drop, so they counted rows that never reached the files. Each count now includes
+  only rows delivered on or before the window's last day, using the same test as `route()`. At full scale before the
+  fix, the duplicate count was 20591 against 20590 delivered. The data files do not change; only the answer key's
+  counts and example keys do, and the two send entries now follow the machine-open entry in the key's order. The tests
+  are `tests/test_braze_duplicate_manifest.py` (5 cases); the full-scale check is Learning 827 after the merge.
 
 ## Pusher
 

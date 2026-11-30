@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from ..util import pick_rows
-from .common import by_month, make_late, route
+from .common import by_month, delivery_day, make_late, route
 
 SRC = "braze"
 EVENT_FILES = {"send": "sends", "delivery": "deliveries", "bounce": "bounces", "open": "opens", "click": "clicks",
@@ -111,16 +111,23 @@ def event_rows(cfg, rng, t, profiles, campaigns, man):
     identified = e["identified_at"].notna() & (e["identified_at"] <= e["event_ts"])
     e["external_id"] = e["external_id"].where(identified)
     e["event_id"] = [rng.bytes(16).hex() for _ in range(len(e))]
-    man.record("braze.sends_without_consent", int((e["event_type"].eq("send") & e["no_consent"]).sum()))
-    man.record("braze.sends_after_unsubscribe", int((e["event_type"].eq("send") & e["after_unsubscribe"]).sum()))
     man.record("braze.machine_opens", 1, day=MACHINE_OPEN_FROM.strftime("%Y-%m-%d"))
 
     # Late and duplicated deliveries
     deliver, late = make_late(rng, e["event_ts"].dt.normalize(), 0.012, 1, 5)
     e["deliver_day"] = deliver
-    man.record("braze.late_events", int(late.sum()), keys=e.loc[late, "event_id"])
+
+    # Count only rows route() delivers; a row delivered after increment_end is dropped and never arrives
+    in_window = (delivery_day(e["deliver_day"]) <= cfg.increment_end).to_numpy()
+    is_send = e["event_type"].eq("send")
+    man.record("braze.late_events", int((late & in_window).sum()), keys=e.loc[late & in_window, "event_id"])
+    man.record("braze.sends_without_consent", int((is_send & e["no_consent"] & in_window).sum()))
+    man.record("braze.sends_after_unsubscribe", int((is_send & e["after_unsubscribe"] & in_window).sum()))
     dup = e.iloc[pick_rows(rng, len(e), cfg.count(0.005 * len(e), 2))]
-    man.record("braze.duplicate_events", len(dup), keys=dup["event_id"])
+    # Count only the duplicates route() delivers; a later one is dropped and never arrives
+    arrives = (delivery_day(dup["deliver_day"]) <= cfg.increment_end).to_numpy()
+    arriving = dup[arrives]
+    man.record("braze.duplicate_events", len(arriving), keys=arriving["event_id"])
     man.record("braze.schema_drift", 3, opens=MACHINE_OPEN_FROM.strftime("%Y-%m-%d"),
                clicks=LINK_ALIAS_FROM.strftime("%Y-%m-%d"), sends=SEND_RENAME_FROM.strftime("%Y-%m-%d"))
     return pd.concat([e, dup], ignore_index=True).sort_values("event_ts", kind="stable").reset_index(drop=True)
